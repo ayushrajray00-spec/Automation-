@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>Shorts Automation Studio</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#111;color:#f5f5f5;font-family:Arial,sans-serif;padding:22px}
+    .box{max-width:620px;margin:24px auto;background:#222;padding:22px;border-radius:16px;box-shadow:0 10px 35px #0008}
+    h1{margin:0 0 8px;color:#ff4545}p{color:#bbb;line-height:1.5}
+    label{display:block;text-align:left;margin:16px 0 6px;font-weight:700}
+    input,textarea,select{width:100%;padding:12px;border:1px solid #444;border-radius:9px;background:#151515;color:#fff;font:inherit}
+    textarea{min-height:90px;resize:vertical}
+    video{display:none;width:100%;max-height:420px;background:#000;border-radius:10px;margin-top:14px}
+    button{background:#e32636;color:#fff;border:0;padding:14px;width:100%;border-radius:10px;font-size:16px;font-weight:700;margin:10px 0 0;cursor:pointer}
+    button.secondary{background:#444}button:disabled{opacity:.5;cursor:not-allowed}
+    .hint{font-size:13px;color:#aaa}.status{margin-top:14px;padding:12px;border-radius:8px;background:#303030;text-align:left;white-space:pre-wrap}
+    .preview{border-top:1px solid #444;margin-top:20px;padding-top:14px;text-align:left}
+  </style>
+</head>
+<body>
+  <main class="box">
+    <h1>Shorts Automation Studio</h1>
+    <p>Prepare a YouTube Shorts upload: preview a video, write metadata, and export a ready-to-use metadata file.</p>
+
+    <label for="videoFile">Select video</label>
+    <input id="videoFile" type="file" accept="video/*">
+    <video id="videoPreview" controls playsinline></video>
+    <p class="hint">This page previews a video selected on your device. It does not upload or publish it.</p>
+
+    <label for="videoTitle">Video title</label>
+    <input id="videoTitle" maxlength="100" placeholder="Enter a clear Shorts title">
+
+    <label for="videoDescription">Description</label>
+    <textarea id="videoDescription" placeholder="Write the video description"></textarea>
+
+    <label for="videoTags">Tags (comma separated)</label>
+    <input id="videoTags" placeholder="anime, edits, shorts">
+
+    <label for="publishAt">Planned publish time (optional)</label>
+    <input id="publishAt" type="datetime-local">
+    <p class="hint">This records your planned time in the exported file; it does not schedule a YouTube upload.</p>
+
+    <button id="exportBtn" type="button">Download upload metadata (JSON)</button>
+    <button id="copyBtn" class="secondary" type="button">Copy title and description</button>
+
+    <section class="preview">
+      <h3>Metadata preview</h3>
+      <div id="metadataPreview" class="status">Your title and description preview will appear here.</div>
+    </section>
+    <div id="status" class="status" role="status" aria-live="polite">Ready. Choose a video and add its details.</div>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let currentVideoUrl = null;
+
+    $('videoFile').addEventListener('change', event => {
+      const file = event.target.files && event.target.files[0];
+      if (currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
+      if (!file) { $('videoPreview').style.display = 'none'; return; }
+      currentVideoUrl = URL.createObjectURL(file);
+      $('videoPreview').src = currentVideoUrl;
+      $('videoPreview').style.display = 'block';
+      $('status').textContent = `Selected: ${file.name}\nSize: ${(file.size / 1048576).toFixed(2)} MB`;
+    });
+
+    function getMetadata() {
+      return {
+        title: $('videoTitle').value.trim(),
+        description: $('videoDescription').value.trim(),
+        tags: $('videoTags').value.split(',').map(t => t.trim()).filter(Boolean),
+        plannedPublishAt: $('publishAt').value || null,
+        videoFileName: ($('videoFile').files[0] || {}).name || null,
+        note: 'Metadata only. Video upload and YouTube publishing require a secure backend and YouTube OAuth.'
+      };
+    }
+
+    function refreshPreview() {
+      const m = getMetadata();
+      $('metadataPreview').textContent = `${m.title || '(No title yet)'}\n\n${m.description || '(No description yet)'}\n\nTags: ${m.tags.join(', ') || '(none)'}`;
+    }
+    ['videoTitle','videoDescription','videoTags','publishAt'].forEach(id => $(id).addEventListener('input', refreshPreview));
+
+    $('exportBtn').addEventListener('click', () => {
+      const metadata = getMetadata();
+      if (!metadata.title) { $('status').textContent = 'Please enter a video title first.'; return; }
+      const blob = new Blob([JSON.stringify(metadata, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'youtube-shorts-metadata.json'; a.click();
+      URL.revokeObjectURL(url);
+      $('status').textContent = 'Metadata JSON downloaded. No video has been uploaded or published.';
+    });
+
+    $('copyBtn').addEventListener('click', async () => {
+      const m = getMetadata();
+      const text = `Title: ${m.title}\n\nDescription: ${m.description}\n\nTags: ${m.tags.join(', ')}`;
+      try { await navigator.clipboard.writeText(text); $('status').textContent = 'Title, description, and tags copied.'; }
+      catch { $('status').textContent = 'Clipboard access was blocked. You can copy the details from the preview.'; }
+    });
+    refreshPreview();
+  </script>
+</body>
+</html>
