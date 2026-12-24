@@ -1,4 +1,4 @@
-# Automation-# 🚀 YouTube & Instagram Automation
+🚀 YouTube & Instagram Automation
 
 Ek powerful automation tool jo ek hi video ko **YouTube Shorts** aur **Instagram Reels** par auto-upload karta hai, viral title, description, hashtags aur tags ke saath.
 
